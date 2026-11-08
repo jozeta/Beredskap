@@ -341,8 +341,9 @@ troubleshooting.
   legal, logistics, wildcard). Draw a card, read its private note, then show it
   on the stage or put it back. In automatic mode one card is readied per stage.
 - **Challenges and interrupts after each choice** (setup, *Extra pressure*, on by
-  default). When the room's choice is recorded (*Save decision*, a branching
-  choice, a digit key or the decision deadline), a pop-up offers what is written
+  default). Nothing is shown before the room decides. When you click the option
+  the room chose (one click records it; notes can be added and saved after), a
+  branching choice, a digit key or the decision deadline, a pop-up offers what is written
   for that exact choice: up to three challenges and up to three interrupts, each
   interrupt with 2–3 outcomes to pick from. *Don't add anything* carries on as
   planned. Whatever you pick becomes the next slide, slammed in with a rubber-stamp

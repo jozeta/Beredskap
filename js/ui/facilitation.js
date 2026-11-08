@@ -68,7 +68,12 @@
             className: "pres-decision-options",
             value: dr.option,
             options: [{ value: "", label: t("presenter.noOption") }].concat(d.options.map((o) => ({ value: o.key, label: o.key + " — " + BK.loc(o.text) }))),
-            onChange: (v) => (dr.option = v)
+            // Clicking the room's option records it at once (and the presenter then offers challenges
+            // and interrupts for it); the text fields below can still be filled in and saved after.
+            onChange: (v) => {
+              dr.option = v;
+              if (v) save();
+            }
           })
         : null,
       f("text", t("presenter.decisionText"), 3),

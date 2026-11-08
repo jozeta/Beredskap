@@ -513,9 +513,16 @@
     const fresh = sess.log.slice(view.seenLog);
     view.seenLog = n;
     if (sess.instance.settings.challenges === false || sess.status === "ended") return;
+    // An interrupt can reopen the decision: the room's next pick there may be offered again.
+    fresh.forEach((e) => e.type === "interrupt" && delete view.offered[e.decisionId]);
     const last = fresh.filter((e) => e.type === "choice" || e.type === "decision" || e.type === "deadline").pop();
     const key = last && (last.decisionId || last.pageId);
-    if (key) setTimeout(() => offerAfterChoice(key), 0);
+    if (!key) return;
+    // Saving notes later re-logs the same decision: offer only when the room's option is new.
+    const option = last.type === "decision" ? (sess.decisions[key] || {}).option : last.option || last.optionKey || "*";
+    if (!option || view.offered[key] === option) return;
+    view.offered[key] = option;
+    setTimeout(() => offerAfterChoice(key), 0);
   }
 
   /** On a played challenge: how the room responds, and one click to record a change of mind. */
@@ -828,6 +835,10 @@
       view.root = el("div", { class: "presenter-root" });
       root.appendChild(view.root);
       view.open = {};
+      // A fresh presenter has seen nothing yet: only choices made from now on open the offer.
+      view.seenLog = null;
+      view.offerOpen = false;
+      view.offered = {};
       view.ctrl = BK.sync.open(ctx.params.sessionId, draw);
       if (!view.ctrl) {
         root.appendChild(c.card(null, c.emptyState("info", t("stage.notFound"), c.button({ label: t("notFound.home"), href: "#/" }))));

@@ -6,6 +6,10 @@ Changes are grouped by app version (shown in Settings, set in `js/core/namespace
 
 ## Unreleased
 
+## 0.5.1 (2026-11-08)
+
+- Discussion decisions: clicking the option the room chose records it at once and opens the challenge/interrupt pop-up (no separate *Save decision* click needed; notes can still be saved after). Saving notes later, or reopening the presenter, no longer brings the pop-up back; picking a different option, or deciding again after an interrupt reopened the decision, does
+
 ## 0.5.0 (2026-11-05)
 
 - New flow for challenges and interrupts: when the room's choice is recorded, a pop-up offers up to three challenges and three interrupts written for that exact choice, or “Don't add anything”. The one picked becomes the next slide, stamped onto the audience screen with a rubber-stamp animation (reduced motion: no animation). The always-available panels are gone
