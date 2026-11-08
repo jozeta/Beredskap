@@ -354,7 +354,8 @@ troubleshooting.
     branching exercises the story takes the new path).
   - An **interrupt** slide tells the room what happened. Its fact stays in play
     (*Still in play* under later decisions); some outcomes reopen the decision so the
-    room must decide again (and you are offered new pushback when it does), or move
+    room must decide again: the question and its options then appear under the
+    interrupt in smaller type (and you are offered new pushback when it does), or move
     the pressure meters.
   - The debrief and reports list every challenge (with the response and any change,
     A → C) and every interrupt played. None of them gives away a later twist.

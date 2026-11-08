@@ -79,7 +79,19 @@
         challenge && s.choice
           ? el("p", { class: "s-played__choice" }, el("span", { class: "s-played__ask", text: t("challenge.standOrChange", null, lang) }), (s.choice.key ? s.choice.key + " — " : "") + s.choice.text)
           : null,
-        !challenge && s.reopened ? el("p", { class: "s-played__choice", text: t("interrupt.decideAgain", null, lang) }) : null
+        !challenge && s.reopened ? el("p", { class: "s-played__choice", text: t("interrupt.decideAgain", null, lang) }) : null,
+        !challenge && s.again && s.again.options.length
+          ? el(
+              "div",
+              { class: "s-played__again" },
+              el("p", { class: "s-played__question", text: s.again.question }),
+              el(
+                "ol",
+                { class: "s-played__options" },
+                s.again.options.map((o) => el("li", null, el("span", { class: "s-played__key", text: o.key }), el("span", { text: o.text })))
+              )
+            )
+          : null
       )
     );
   };

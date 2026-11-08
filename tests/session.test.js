@@ -567,6 +567,11 @@
       if (o.reopen) {
         assert.equal(f.decisions.d1.option, null, "the room must decide again");
         assert.ok(sl.reopened);
+        // The reopened question and its options are shown with the interrupt, so the room can decide again.
+        assert.equal(sl.again.question, ex.stages[0].decision.question.en);
+        assert.deepEqual(sl.again.options.map((x) => x.key), ex.stages[0].decision.options.map((x) => x.key));
+      } else {
+        assert.equal(sl.again, null, "options only when the decision is reopened");
       }
       if (o.meters && o.meters.trust) assert.equal(S().meterValues(f).find((m) => m.id === "trust").value, Math.max(0, Math.min(5, trust + o.meters.trust)));
       assert.equal(S().apply(f, { type: "interruptFire", key: "d1", id: fits.id, outcome: 0 }, T0), f, "each interrupt plays once");

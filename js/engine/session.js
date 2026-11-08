@@ -1030,7 +1030,15 @@
       return c ? { kind: "challenge", title: c.title, text: c.text, choice: dp && dp.chosen ? { key: isBranching(sess) ? "" : dp.chosen.key, text: L(dp.chosen.text, lang) } : null } : { kind: "challenge" };
     }
     const c = interruptContent(sess, slide.ref, lang);
-    return c ? { kind: "interrupt", title: c.title, text: c.text, reopened: c.reopened } : { kind: "interrupt" };
+    if (!c) return { kind: "interrupt" };
+    // When the twist reopens the decision, the room sees what it can choose from again (question + options).
+    let again = null;
+    const dp = c.reopened && decisionPoint(sess, slide.key);
+    if (dp) {
+      const opts = isBranching(sess) ? B().offered({ options: dp.options }, B().flagsAt(sess, slide.key)) : dp.options;
+      again = { question: L(dp.question, lang), options: opts.map((o) => ({ key: o.key, text: L(o.text, lang) })) };
+    }
+    return { kind: "interrupt", title: c.title, text: c.text, reopened: c.reopened, again };
   }
 
   /** A person source as { name, title } so artefacts can lay the two out separately; null otherwise. */

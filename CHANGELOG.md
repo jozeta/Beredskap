@@ -6,6 +6,10 @@ Changes are grouped by app version (shown in Settings, set in `js/core/namespace
 
 ## Unreleased
 
+## 0.5.2 (2026-11-08)
+
+- When a played interrupt reopens the decision, the audience screen now shows the question and its options under the interrupt, in smaller type, so the room can decide again without leaving the slide
+
 ## 0.5.1 (2026-11-08)
 
 - Discussion decisions: clicking the option the room chose records it at once and opens the challenge/interrupt pop-up (no separate *Save decision* click needed; notes can still be saved after). Saving notes later, or reopening the presenter, no longer brings the pop-up back; picking a different option, or deciding again after an interrupt reopened the decision, does
