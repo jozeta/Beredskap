@@ -45,14 +45,15 @@
   }
 
   /**
-   * Interrupts: exactly two per decision point, each triggered by a chosen or not-chosen option, with
-   * 2–3 bilingual outcomes; together they must cover every option, so one always applies.
+   * Interrupts: each triggered by a chosen or not-chosen option, with 2–3 bilingual outcomes; exactly
+   * three must fit every option, so whatever the room chooses, three are on offer.
    */
+  const INTERRUPTS_PER_OPTION = 3;
   const METER_IDS = ["trust", "regulator", "media"];
   function checkInterrupts(irs, options, where, list) {
     const keys = (options || []).map((o) => o.key);
     if (!keys.length) return;
-    if (!Array.isArray(irs) || irs.length !== 2) return issue(list, "interrupts", where, "count " + (Array.isArray(irs) ? irs.length : "?"));
+    if (!Array.isArray(irs) || !irs.length) return issue(list, "interrupts", where, "none");
     const ids = new Set();
     irs.forEach((ir) => {
       const w = where + " › " + (ir && ir.id);
@@ -70,7 +71,10 @@
       });
     });
     const applies = (ir, key) => (ir.when.chosen ? ir.when.chosen === key : ir.when.notChosen !== key);
-    keys.forEach((key) => irs.some((ir) => ir.when && applies(ir, key)) || issue(list, "interrupts", where, "no interrupt applies after option " + key));
+    keys.forEach((key) => {
+      const n = irs.filter((ir) => ir && ir.when && applies(ir, key)).length;
+      if (n !== INTERRUPTS_PER_OPTION) issue(list, "interrupts", where, n + " interrupts fit option " + key + " (needs " + INTERRUPTS_PER_OPTION + ")");
+    });
   }
 
   /** Every objective needs its clear text (facilitator) and a teaser (briefing slide) that does not give the plot away. */

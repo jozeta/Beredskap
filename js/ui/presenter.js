@@ -150,12 +150,12 @@
 
   /** When a card covers the room's slide, say which and offer to hide it right under the preview. */
   function coverBar(p) {
-    const cover = p.deadline ? ["deadline.title", { type: "deadlineHide" }] : p.interrupt ? ["interrupt.title", { type: "interruptHide" }] : p.challenge ? ["challenge.title", { type: "challengeHide" }] : p.complication ? ["complication.title", { type: "complicationHide" }] : null;
+    const cover = p.deadline ? ["deadline.title", { type: "deadlineHide" }] : p.complication ? ["complication.title", { type: "complicationHide" }] : null;
     if (!cover || p.paused || p.screen !== "normal") return null;
     return el(
       "div",
       { class: "pres-cover notice notice--warn small" },
-      el("span", { text: t(p.deadline || p.challenge || p.interrupt ? "presenter.coverOn" : "presenter.coverOnStays", { card: t(cover[0]) }) }),
+      el("span", { text: t(p.deadline ? "presenter.coverOn" : "presenter.coverOnStays", { card: t(cover[0]) }) }),
       c.button({ label: t("presenter.coverHide"), icon: "eye-off", size: "sm", kind: "primary", onClick: () => view.ctrl.dispatch(cover[1]) })
     );
   }
@@ -426,155 +426,148 @@
     );
   }
 
-  /** The decision point a challenge card is about: this stage's decision, or the last choice made. */
-  function challengeKey(sess, f) {
-    // A card on stage keeps its panel wherever the facilitator is, so it can always be hidden.
-    if (sess.activeChallenge) return sess.activeChallenge;
-    if (f.branching) {
-      const last = sess.route.slice().reverse().find((r) => r.option);
-      return last ? last.pageId : null;
-    }
-    return f.decision ? f.decision.id : null;
-  }
-
   /**
-   * Challenge cards: the three challenges written for the option the room chose. The facilitator
-   * picks one to put on the stage, then records whether the room stood firm or changed its mind.
+   * Right after the room's choice: offer the challenges and interrupts written for it (at most three of
+   * each). Picking one plays it as the next slide; "Don't add" carries on as planned.
    */
-  function challengeCard(sess, f) {
-    const key = challengeKey(sess, f);
-    if (!key || sess.status === "ended") return null;
+  function offerAfterChoice(key) {
+    const sess = view.ctrl.get();
+    const offer = S().choiceOffer(sess, key, BK.i18n.getLang());
+    if (!offer || view.offerOpen) return;
+    view.offerOpen = true;
     const d = view.ctrl.dispatch;
-    const lang = BK.i18n.getLang();
-    const dp = S().decisionPoint(sess, key);
-    const choices = S().challengeChoices(sess, key, lang);
-    const entry = (sess.challenges || {})[key] || null;
-    const current = entry && dp && dp.chosen && entry.option === dp.chosen.key ? entry : null;
-    const active = sess.activeChallenge === key;
-    return c.card(
-      { class: ["card", "pres-card", "pres-challenge", active && "is-current"] },
-      el("h2", { text: t("challenge.presenterTitle") + (f.branching && dp ? " · § " + dp.num : "") }),
-      dp && dp.chosen
-        ? el("p", { class: "small" }, el("span", { class: "muted", text: t("challenge.forOption") + " " }), el("strong", { text: (f.branching ? "" : dp.chosen.key + " — ") + BK.loc(dp.chosen.text) }))
-        : el("p", { class: "muted small", text: t("challenge.none") }),
-      choices.length ? el("p", { class: "muted small", text: t("challenge.hint") }) : dp && dp.chosen ? el("p", { class: "muted small", text: t("challenge.noneWritten") }) : null,
-      choices.length
-        ? el(
-            "ol",
-            { class: "pres-options" },
-            choices.map((ch) => {
-              const on = active && current && current.index === ch.index;
-              return el(
-                "li",
-                { class: ["pres-option", on && "is-chosen", current && current.index === ch.index && !on && "is-shown"] },
-                el("div", { class: "pres-option__head" }, el("strong", { class: "pres-option__text", text: ch.title }), on ? c.badge(t("challenge.onStage"), "warn") : current && current.index === ch.index ? c.badge(t("complication.shown"), "neutral") : null),
-                el("p", { class: "small", text: ch.text }),
-                el(
-                  "div",
-                  { class: "actions" },
-                  on
-                    ? c.button({ label: t("challenge.hide"), icon: "eye-off", size: "sm", onClick: () => d({ type: "challengeHide" }) })
-                    : c.button({ label: t("challenge.show"), icon: "eye", size: "sm", kind: "primary", onClick: () => d({ type: "challengeShow", key, index: ch.index }) })
-                )
-              );
-            })
-          )
-        : null,
-      current && current.shownAt
-        ? [
-            c.segmented({
-              label: t("challenge.outcome"),
-              name: "ch-" + key,
-              value: current.outcome || "",
-              options: S().CHALLENGE_OUTCOMES.map((o) => ({ value: o, label: t("challenge.outcome." + o) })),
-              onChange: (v) => d({ type: "challengeOutcome", key, outcome: v })
-            }),
-            // Changing its mind: one click per other option records the new choice (branching: takes the new path).
-            current.changedTo
-              ? el("p", { class: "notice small", text: t("challenge.changedTo", { from: current.from, to: current.changedTo }) })
-              : el(
-                  "div",
-                  { class: "pres-change" },
-                  el("p", { class: "muted small", text: t("challenge.changeHint") }),
+    const pick = (close, cmd) => () => {
+      d(cmd);
+      close("played");
+    };
+    BK.ui.dialog
+      .open({
+        title: t("offer.title"),
+        wide: true,
+        body: (close) =>
+          el(
+            "div",
+            { class: "stack offer" },
+            el("p", { class: "small" }, el("span", { class: "muted", text: t("challenge.forOption") + " " }), el("strong", { text: (offer.option.key ? offer.option.key + " — " : "") + offer.option.text })),
+            el("p", { class: "muted small", text: t("offer.hint") }),
+            offer.challenges.length
+              ? [
+                  el("h3", { class: "eyebrow", text: t("offer.challenges") }),
                   el(
-                    "div",
-                    { class: "actions" },
-                    dp.options
-                      .filter((o) => o.key !== dp.chosen.key)
-                      .map((o) => c.button({ label: t("challenge.changeTo", { option: (f.branching ? "" : o.key + " — ") + BK.loc(o.text) }), icon: "route", size: "sm", onClick: () => d({ type: "challengeChange", key, option: o.key }) }))
-                  )
-                )
-          ]
-        : null
-    );
-  }
-
-  /**
-   * Interrupts: twists to play at the decision points reached so far, triggered by what the room chose
-   * or did not choose. Pick an outcome to show it to the room; its fact stays in play.
-   */
-  function interruptCard(sess) {
-    if (sess.status === "ended" || sess.instance.format === "custom") return null;
-    const d = view.ctrl.dispatch;
-    const lang = BK.i18n.getLang();
-    const list = S().interruptOptions(sess, lang);
-    const open = list.filter((x) => x.used == null);
-    const where = (x) => (sess.instance.format === "branching" ? "§ " + x.where : t("editor.stageN", { n: x.where }));
-    return c.card(
-      { class: ["card", "pres-card", "pres-interrupt", sess.activeInterrupt && "is-current"] },
-      el("h2", { text: t("interrupt.presenterTitle") }),
-      el("p", { class: "muted small", text: t("interrupt.hint") }),
-      sess.activeInterrupt
-        ? el("div", { class: "actions" }, c.badge(t("challenge.onStage"), "warn"), c.button({ label: t("interrupt.hide"), icon: "eye-off", size: "sm", onClick: () => d({ type: "interruptHide" }) }))
-        : null,
-      open.length
-        ? el(
-            "ul",
-            { class: "pres-cards" },
-            open.map((x) =>
-              el(
-                "li",
-                { class: ["pres-card-item", x.current && "is-active"] },
-                el(
-                  "div",
-                  { class: "badges" },
-                  c.badge(where(x), "neutral"),
-                  c.badge(x.decided ? t("interrupt.fits") : t("interrupt.ifLeaning"), x.decided ? "accent" : "info")
-                ),
-                el("p", null, el("strong", { text: x.title })),
-                el("p", { class: "muted small", text: t(x.trigger.kind === "chosen" ? "interrupt.whenChosen" : "interrupt.whenNotChosen", { option: x.trigger.option }) }),
-                el(
-                  "ol",
-                  { class: "pres-options" },
-                  x.outcomes.map((o) =>
-                    el(
-                      "li",
-                      { class: "pres-option" },
-                      el("div", { class: "pres-option__head" }, el("strong", { class: "pres-option__text", text: o.label }), o.reopen ? c.badge(t("interrupt.reopens"), "warn") : null),
-                      el("p", { class: "small", text: o.text }),
-                      el("p", { class: "muted small", text: t("interrupt.factPrefix") + " " + o.fact }),
-                      el("div", { class: "actions" }, c.button({ label: t("interrupt.play"), icon: "route", size: "sm", kind: "primary", onClick: () => d({ type: "interruptFire", key: x.key, id: x.id, outcome: o.index }) }))
+                    "ol",
+                    { class: "pres-options" },
+                    offer.challenges.map((ch) =>
+                      el(
+                        "li",
+                        { class: "pres-option" },
+                        el("strong", { class: "pres-option__text", text: ch.title }),
+                        el("p", { class: "small", text: ch.text }),
+                        el("div", { class: "actions" }, c.button({ label: t("offer.playChallenge"), icon: "scale", size: "sm", kind: "primary", onClick: pick(close, { type: "challengeShow", key, index: ch.index }) }))
+                      )
                     )
                   )
-                )
+                ]
+              : null,
+            offer.interrupts.length
+              ? [
+                  el("h3", { class: "eyebrow", text: t("offer.interrupts") }),
+                  el(
+                    "ol",
+                    { class: "pres-options" },
+                    offer.interrupts.map((ir) =>
+                      el(
+                        "li",
+                        { class: "pres-option" },
+                        el("strong", { class: "pres-option__text", text: ir.title }),
+                        el(
+                          "ul",
+                          { class: "offer__outcomes" },
+                          ir.outcomes.map((o) =>
+                            el(
+                              "li",
+                              null,
+                              el("div", { class: "pres-option__head" }, el("span", { text: o.label }), o.reopen ? c.badge(t("interrupt.reopens"), "warn") : null),
+                              el("p", { class: "small", text: o.text }),
+                              el("div", { class: "actions" }, c.button({ label: t("interrupt.play"), icon: "route", size: "sm", onClick: pick(close, { type: "interruptFire", key, id: ir.id, outcome: o.index }) }))
+                            )
+                          )
+                        )
+                      )
+                    )
+                  )
+                ]
+              : null
+          ),
+        actions: [{ label: t("offer.none"), value: null, kind: "secondary", autofocus: true }]
+      })
+      .then(() => (view.offerOpen = false));
+  }
+
+  /** A newly recorded choice (by button, key, clock or stage) opens the offer once. */
+  function watchChoices(sess) {
+    const n = sess.log.length;
+    if (view.seenLog == null || n < view.seenLog) {
+      view.seenLog = n;
+      return;
+    }
+    const fresh = sess.log.slice(view.seenLog);
+    view.seenLog = n;
+    if (sess.instance.settings.challenges === false || sess.status === "ended") return;
+    const last = fresh.filter((e) => e.type === "choice" || e.type === "decision" || e.type === "deadline").pop();
+    const key = last && (last.decisionId || last.pageId);
+    if (key) setTimeout(() => offerAfterChoice(key), 0);
+  }
+
+  /** On a played challenge: how the room responds, and one click to record a change of mind. */
+  function playedCard(sess, f) {
+    const { slide } = S().locate(sess);
+    if (!slide || slide.type !== "played") return null;
+    const d = view.ctrl.dispatch;
+    const lang = BK.i18n.getLang();
+    if (slide.kind === "interrupt") {
+      const ic = S().interruptContent(sess, slide.ref, lang);
+      return ic
+        ? c.card(
+            { class: "card pres-card pres-interrupt is-current" },
+            el("h2", { text: t("interrupt.presenterTitle") + ": " + ic.title }),
+            el("p", { class: "small", text: ic.text }),
+            el("p", { class: "muted small", text: t("interrupt.factPrefix") + " " + ic.fact }),
+            ic.reopened ? el("p", { class: "notice notice--warn small", text: t("interrupt.reopenedHint") }) : null
+          )
+        : null;
+    }
+    const key = slide.key;
+    const dp = S().decisionPoint(sess, key);
+    const entry = (sess.challenges || {})[key];
+    const ch = S().challengeContent(sess, key, lang);
+    if (!ch || !dp) return null;
+    return c.card(
+      { class: "card pres-card pres-challenge is-current" },
+      el("h2", { text: t("challenge.presenterTitle") + ": " + ch.title }),
+      el("p", { class: "small", text: ch.text }),
+      c.segmented({
+        label: t("challenge.outcome"),
+        name: "ch-" + key,
+        value: entry.outcome || "",
+        options: S().CHALLENGE_OUTCOMES.map((o) => ({ value: o, label: t("challenge.outcome." + o) })),
+        onChange: (v) => d({ type: "challengeOutcome", key, outcome: v })
+      }),
+      entry.changedTo
+        ? el("p", { class: "notice small", text: t("challenge.changedTo", { from: entry.from, to: entry.changedTo }) })
+        : dp.chosen
+          ? el(
+              "div",
+              { class: "pres-change" },
+              el("p", { class: "muted small", text: t("challenge.changeHint") }),
+              el(
+                "div",
+                { class: "actions" },
+                dp.options
+                  .filter((o) => o.key !== dp.chosen.key)
+                  .map((o) => c.button({ label: t("challenge.changeTo", { option: (f.branching ? "" : o.key + " — ") + BK.loc(o.text) }), icon: "route", size: "sm", onClick: () => d({ type: "challengeChange", key, option: o.key }) }))
               )
             )
-          )
-        : el("p", { class: "muted small", text: t("interrupt.none") }),
-      list.filter((x) => x.used != null).length
-        ? el(
-            "div",
-            null,
-            el("h3", { class: "eyebrow", text: t("interrupt.played") }),
-            el(
-              "ul",
-              { class: "bullets" },
-              list
-                .filter((x) => x.used != null)
-                .map((x) => el("li", null, el("strong", { text: x.title + ": " }), x.outcomes[x.used].label, " ", c.button({ label: t("interrupt.showAgain"), size: "sm", kind: "ghost", onClick: () => d({ type: "interruptShow", ref: x.ref }) })))
-            )
-          )
-        : null
+          : null
     );
   }
 
@@ -763,6 +756,7 @@
   // ---- Render ---------------------------------------------------------------------------------------------
 
   function draw(sess) {
+    watchChoices(sess);
     const activeId = document.activeElement && document.activeElement.id;
     const f = S().facilitatorView(sess, Date.now());
     view.lastRev = sess.rev;
@@ -790,8 +784,7 @@
                 { class: "pres-side" },
                 deadlineCard(sess),
                 choiceCard(sess, f.branching),
-                interruptCard(sess),
-                challengeCard(sess, f),
+                playedCard(sess, f),
                 branchCard(sess, f.branching),
                 notesCard(f),
                 sess.instance.settings.mode === "hybrid" || sess.instance.settings.decisionDeadline ? timerCard(sess) : null,
@@ -799,7 +792,7 @@
                 roleCard(f),
                 facilitationCards(sess)
               )
-            : el("div", { class: "pres-side" }, deadlineCard(sess), timerCard(sess), notesCard(f), reconsiderCard(sess, f), decisionCard(sess, f), interruptCard(sess), challengeCard(sess, f), injectsCard(f), roleCard(f), facilitationCards(sess), factsCard(f))
+            : el("div", { class: "pres-side" }, deadlineCard(sess), timerCard(sess), notesCard(f), reconsiderCard(sess, f), playedCard(sess, f), decisionCard(sess, f), injectsCard(f), roleCard(f), facilitationCards(sess), factsCard(f))
         )
       )
     );

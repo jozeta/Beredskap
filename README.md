@@ -25,14 +25,14 @@ debrief, an after-action report and an improvement plan with owners and due date
   pressure ("do you stand by it, or reverse it?"), and earlier choices change what happens
   next. The debrief lists every decision the room kept or reversed.
 - **Pushback on every decision.** Every option of every decision point has three
-  challenges written for it: a cost of that choice landing, someone who objects to it,
-  a fact that undermines it. After the room chooses, the facilitator picks one of the
-  three and puts it on the stage, to make the choice harder to keep, and the room
-  can stand by its choice or change it on the spot. *Interrupts* let the facilitator
-  twist the exercise at any time: each decision point has interrupts triggered by
-  what the room chose, or did not choose, each with several outcomes (the log audit
-  finds nothing, finds clear evidence, or finds the logs wiped). The outcome stays in
-  play for the rest of the exercise and can reopen the decision. An optional
+  challenges and three interrupts written for that exact choice. The moment the room
+  chooses, the presenter is offered them in a pop-up (or *Don't add anything*). A
+  challenge makes the choice harder to keep (someone objects, a cost lands); an
+  interrupt twists the story, with outcomes to pick from (the log audit finds
+  nothing, finds clear evidence, or finds the logs wiped). Whatever is picked is
+  stamped onto the audience screen as the next slide. The room can stand by its
+  choice or change it; an interrupt's fact stays in play and can reopen the decision.
+  Switch it off at setup if you want a plain run. An optional
   decision deadline makes indecision a decision: when the countdown runs out, the
   decision owner (or, in a branching exercise, the story) chooses for the room.
 - **Build your own.** A slide editor with 53 templates (questions, decisions, email and
@@ -60,8 +60,10 @@ are used.
 | **Stage.** The audience screen, with injects drawn as realistic mock-ups. | **Exercise builder.** Build your own exercise slide by slide. |
 | ![Debrief route map](docs/screenshots/debrief-route-map.png) | ![Help](docs/screenshots/help.png) |
 | **Debrief.** The route through a branching exercise; hover over a decision to see the options. | **Help.** A built-in guide in English and Swedish. |
-| ![Challenge card on stage](docs/screenshots/stage-challenge.png) | ![Decision deadline on stage](docs/screenshots/stage-deadline.png) |
-| **Challenge card.** Pushback built from the option the room just chose. | **Decision deadline.** When time runs out undecided, the decision owner decides alone. |
+| ![Challenge on stage](docs/screenshots/stage-challenge.png) | ![Interrupt on stage](docs/screenshots/stage-interrupt.png) |
+| **Challenge.** Stamped onto the screen right after the choice it answers: stand by it, or change? | **Interrupt.** A twist written for that choice; this one reopens the decision. |
+| ![Decision deadline on stage](docs/screenshots/stage-deadline.png) | |
+| **Decision deadline.** When time runs out undecided, the decision owner decides alone. | |
 
 ## Features
 
@@ -206,7 +208,7 @@ troubleshooting.
    - participating roles, with optional real participant names;
    - learning objectives;
    - discussion time, inject release and decision mode;
-   - extra pressure: pressure meters, the complication deck and the decision deadline;
+   - extra pressure: pressure meters, the complication deck, challenges and interrupts after each choice, and the decision deadline;
    - the seed.
 
    Every control changes the generated exercise. For a branching scenario,
@@ -338,23 +340,23 @@ troubleshooting.
 - **Complication deck.** 32 short twists (people, technical, communication,
   legal, logistics, wildcard). Draw a card, read its private note, then show it
   on the stage or put it back. In automatic mode one card is readied per stage.
-- **Challenge cards.** At every decision point, once the room has chosen, the
-  presenter's *Challenge the decision* lists the three challenges written for that
-  option (5,220 across all scenarios). Pick one to show on the stage, then record
-  whether the room stood firm or changed its mind; if it changed, record the new
-  decision with one click (*Room changes to …*; in branching exercises the story
-  takes the new path). The card shows the room's current choice and asks whether
-  they stand by it. It leaves the stage when you move on. The debrief and reports
-  list every challenge, the response and any change (A → C). Challenges never give
-  away a later twist.
-- **Interrupts.** The presenter's *Interrupt* panel is always available. Every
-  decision point has two interrupts around one key option: one plays if the room
-  chose it, one if it did not, so one always fits; before the room decides, both
-  are offered with their trigger. Each has 2–3 outcomes pulling in different
-  directions. Playing one shows it on the stage; its fact stays in play (*Still in
-  play* under later decisions), it can reopen the decision (the room must decide
-  again) and move the pressure meters. Interrupts from earlier decision points stay
-  available until used. The debrief lists every interrupt played.
+- **Challenges and interrupts after each choice** (setup, *Extra pressure*, on by
+  default). When the room's choice is recorded (*Save decision*, a branching
+  choice, a digit key or the decision deadline), a pop-up offers what is written
+  for that exact choice: up to three challenges and up to three interrupts, each
+  interrupt with 2–3 outcomes to pick from. *Don't add anything* carries on as
+  planned. Whatever you pick becomes the next slide, slammed in with a rubber-stamp
+  animation (plain fade with reduced motion); *Next* moves on as usual.
+  - A **challenge** slide shows the room's current choice and asks whether they
+    stand by it. In the presenter, record *Stood firm / Changed its mind /
+    Undecided*, and *Room changes to …* records a new choice in one click (in
+    branching exercises the story takes the new path).
+  - An **interrupt** slide tells the room what happened. Its fact stays in play
+    (*Still in play* under later decisions); some outcomes reopen the decision so the
+    room must decide again (and you are offered new pushback when it does), or move
+    the pressure meters.
+  - The debrief and reports list every challenge (with the response and any change,
+    A → C) and every interrupt played. None of them gives away a later twist.
 - **Decision deadline** (setup, *Extra pressure*, off by default). In a discussion
   exercise, the stage's countdown is the deadline: if it runs out with no decision
   recorded, the decision owner picks an option alone (seeded, so a re-run picks the
@@ -778,8 +780,8 @@ page text.
 
 Open `tests.html`. The runner has no dependencies. It reports *passed*,
 *failed* and *skipped* separately and never counts a skipped test as passed.
-Current result: **225 passed, 0 failed** when served over HTTP. From `file://`
-the result is 221 passed and 4 skipped; the skipped four read source files
+Current result: **226 passed, 0 failed** when served over HTTP. From `file://`
+the result is 222 passed and 4 skipped; the skipped four read source files
 (including the check that the app version matches `CHANGELOG.md`).
 
 | Suite | Covers |

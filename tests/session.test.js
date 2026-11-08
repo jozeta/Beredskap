@@ -484,114 +484,131 @@
       assert.ok(back.session.deadlines[page]);
     });
 
-    test("challenges are the three written for the chosen option; the facilitator picks one and records the response", () => {
+    /** The played slide currently on stage, if any. */
+    const onStage = (s) => S().project(s, T0).slide;
+
+    test("after a choice the offer lists only that choice's challenges and interrupts, three of each at most", () => {
       const ex = exercise({ stageCount: 8 });
       let s = S().create(ex, T0);
-      assert.equal(S().apply(s, { type: "challengeShow", key: "d1", index: 0 }, T0), s, "nothing to challenge before a choice");
+      assert.equal(S().choiceOffer(s, "d1", "en"), null, "nothing before a choice");
       const chosen = ex.stages[0].decision.options[0];
-      assert.equal(chosen.pushback.length, 3, "three challenges per option");
       s = S().apply(s, { type: "decision", decisionId: "d1", entry: { option: chosen.key, text: "" } }, T0);
-      const choices = S().challengeChoices(s, "d1", "en");
-      assert.deepEqual(choices.map((c) => c.title), chosen.pushback.map((c) => c.title.en), "the chosen option's own challenges");
-      const other = ex.stages[0].decision.options[1];
-      assert.ok(other.pushback.every((c) => !choices.some((x) => x.title === c.title.en)), "not another option's");
-      assert.equal(S().apply(s, { type: "challengeShow", key: "d1", index: 3 }, T0), s, "only three");
-      let c = S().apply(s, { type: "challengeShow", key: "d1", index: 1 }, T0);
-      const p = S().project(c, T0);
-      assert.equal(p.challenge.title, chosen.pushback[1].title.en);
-      assert.ok(BK.ui.stageRenderer.renderCanvas(p, { preview: true }).textContent.includes(p.challenge.text));
-      assert.equal(S().apply(c, { type: "challengeOutcome", key: "d1", outcome: "maybe" }, T0), c, "unknown response ignored");
-      c = S().apply(c, { type: "challengeOutcome", key: "d1", outcome: "held" }, T0);
-      c = S().apply(c, { type: "challengeHide" }, T0);
-      assert.equal(S().project(c, T0).challenge, null);
-      const row = BK.io.export.report(c, "en").challenges[0];
-      assert.ok(row && row.outcome === "held" && row.card === chosen.pushback[1].title.en);
-      assert.ok(BK.io.export.markdown(c, "en").includes("Challenged decisions"));
-      const back = BK.io.import.validate(BK.io.export.toJSON(ex, c));
-      assert.equal(back.session.challenges.d1.outcome, "held");
-      const bad = JSON.parse(BK.io.export.toJSON(ex, c));
-      bad.session.challenges.d1.index = 7;
-      assert.throws(() => BK.io.import.validate(JSON.stringify(bad)), "out-of-range challenge accepted");
-      // Moving on takes the card off the stage, and the "next" preview never shows it.
-      const shown = S().apply(c, { type: "challengeShow", key: "d1", index: 0 }, T0);
-      const nx = S().nextPosition(shown);
-      assert.equal(S().projectSlide(shown, nx.slideId, nx.step, T0).challenge, null, "next preview shows no challenge");
-      assert.equal(S().apply(shown, { type: "next" }, T0).activeChallenge, null, "next clears it");
-      assert.equal(S().apply(shown, { type: "gotoStage", index: 2 }, T0).activeChallenge, null, "jumping clears it");
+      const offer = S().choiceOffer(s, "d1", "en");
+      assert.deepEqual(offer.challenges.map((c) => c.title), chosen.pushback.map((c) => c.title.en), "the chosen option's own challenges");
+      assert.ok(offer.challenges.length <= S().OFFER_MAX && offer.interrupts.length <= S().OFFER_MAX);
+      const irs = ex.stages[0].decision.interrupts;
+      const k = chosen.authored || chosen.key;
+      offer.interrupts.forEach((x) => {
+        const ir = irs.find((i) => i.id === x.id);
+        assert.ok(ir.when.chosen ? ir.when.chosen === k : ir.when.notChosen !== k, "interrupt fits the choice");
+      });
+      // Switched off at setup: nothing is offered.
+      const off = S().create(exercise({ stageCount: 8, challenges: false }), T0);
+      assert.equal(S().choiceOffer(S().apply(off, { type: "decision", decisionId: "d1", entry: { option: chosen.key, text: "" } }, T0), "d1", "en"), null);
     });
 
-    test("after a challenge the room can change its mind; the new choice is recorded and reported", () => {
+    test("a played challenge is the next slide: it shows the room's choice, records the response and can change the choice", () => {
       const ex = exercise({ stageCount: 8 });
       let s = S().create(ex, T0);
       const [first, second] = ex.stages[0].decision.options;
+      s = S().apply(s, { type: "gotoSlide", slideId: "decision:p1" }, T0);
+      assert.equal(S().apply(s, { type: "challengeShow", key: "d1", index: 0 }, T0), s, "nothing to challenge before a choice");
       s = S().apply(s, { type: "decision", decisionId: "d1", entry: { option: first.key, text: "" } }, T0);
-      s = S().apply(s, { type: "challengeShow", key: "d1", index: 0 }, T0);
-      const p = S().project(s, T0);
-      assert.equal(p.challenge.choice.text, first.text.en, "the card shows the room's current choice");
-      assert.ok(BK.ui.stageRenderer.renderCanvas(p, { preview: true }).textContent.includes(first.text.en));
-      assert.equal(S().apply(s, { type: "challengeChange", key: "d1", option: first.key }, T0), s, "same option is no change");
-      const c = S().apply(s, { type: "challengeChange", key: "d1", option: second.key }, T0);
-      assert.equal(c.decisions.d1.option, second.key, "new choice recorded");
-      assert.ok(c.challenges.d1.outcome === "changed" && c.challenges.d1.from === first.key && c.challenges.d1.changedTo === second.key);
-      assert.equal(c.activeChallenge, null, "card leaves the stage");
-      assert.equal(BK.io.export.report(c, "en").challenges[0].changed, first.key + " → " + second.key);
-      assert.equal(BK.io.import.validate(BK.io.export.toJSON(ex, c)).session.challenges.d1.changedTo, second.key);
+      assert.equal(S().apply(s, { type: "challengeShow", key: "d1", index: 3 }, T0), s, "only three");
+      let c = S().apply(s, { type: "challengeShow", key: "d1", index: 1 }, T0);
+      const ids = S().slides(c).map((x) => x.id);
+      assert.equal(ids[ids.indexOf("decision:p1") + 1], "played:c:d1", "inserted right after the decision");
+      const sl = onStage(c);
+      assert.ok(sl.type === "played" && sl.kind === "challenge" && sl.title === first.pushback[1].title.en, "shown at once");
+      assert.equal(sl.choice.text, first.text.en, "with the room's current choice");
+      const canvas = BK.ui.stageRenderer.renderCanvas(S().project(c, T0), { preview: true, animate: true });
+      assert.ok(canvas.querySelector(".s-played__stamp") && canvas.textContent.includes(sl.text), "stamped onto the stage");
+      assert.equal(S().apply(c, { type: "challengeOutcome", key: "d1", outcome: "maybe" }, T0), c, "unknown response ignored");
+      c = S().apply(c, { type: "challengeOutcome", key: "d1", outcome: "held" }, T0);
+      const row = BK.io.export.report(c, "en").challenges[0];
+      assert.ok(row && row.outcome === "held" && row.card === first.pushback[1].title.en);
+      assert.ok(BK.io.export.markdown(c, "en").includes("Challenged decisions"));
+      assert.equal(BK.io.import.validate(BK.io.export.toJSON(ex, c)).session.challenges.d1.outcome, "held");
+      const bad = JSON.parse(BK.io.export.toJSON(ex, c));
+      bad.session.challenges.d1.index = 7;
+      assert.throws(() => BK.io.import.validate(JSON.stringify(bad)), "out-of-range challenge accepted");
+      // The room changes its mind.
+      assert.equal(S().apply(c, { type: "challengeChange", key: "d1", option: first.key }, T0), c, "same option is no change");
+      const ch = S().apply(c, { type: "challengeChange", key: "d1", option: second.key }, T0);
+      assert.equal(ch.decisions.d1.option, second.key, "new choice recorded");
+      assert.ok(ch.challenges.d1.from === first.key && ch.challenges.d1.changedTo === second.key);
+      assert.equal(BK.io.export.report(ch, "en").challenges[0].changed, first.key + " → " + second.key);
+      // Next moves on from the played slide as usual.
+      assert.equal(S().locate(S().apply(c, { type: "next" }, T0)).slide.index, S().locate(c).slide.index + 1);
     });
 
-    test("interrupts follow what the room chose or did not choose, change the exercise and stay in play", () => {
+    test("a played interrupt is the next slide, its fact stays in play, and it can reopen the decision", () => {
       const ex = exercise({ stageCount: 8, meters: true });
-      const disc = (s) => S().slides(s).find((x) => x.type === "discussion" && x.stageId === "p1");
       let s = S().create(ex, T0);
-      assert.deepEqual(S().interruptOptions(s, "en"), [], "nothing before the first stage");
-      s = S().apply(s, { type: "gotoSlide", slideId: disc(s).id }, T0);
-      let opts = S().interruptOptions(s, "en");
-      assert.deepEqual(opts.map((x) => x.id), ["i1", "i2"], "both offered before the room decides");
-      assert.ok(opts.every((x) => !x.decided && x.trigger.option));
+      s = S().apply(s, { type: "gotoSlide", slideId: "decision:p1" }, T0);
+      const opt = ex.stages[0].decision.options[0];
       // Nothing an interrupt could say reaches the stage before it is played.
+      const irs = ex.stages[0].decision.interrupts;
       const unplayed = JSON.stringify(S().project(s, T0));
-      opts.forEach((x) => x.outcomes.forEach((o) => assert.ok(!unplayed.includes(o.text), "unplayed interrupt on stage")));
-      const byAuthored = (k) => ex.stages[0].decision.options.find((o) => o.authored === k);
-      // Chose B: only the "chosen B" interrupt fits. Did not choose B: only the other one.
-      const choseB = S().apply(s, { type: "decision", decisionId: "d1", entry: { option: byAuthored("B").key, text: "" } }, T0);
-      assert.deepEqual(S().interruptOptions(choseB, "en").map((x) => x.id), ["i1"]);
-      const choseA = S().apply(s, { type: "decision", decisionId: "d1", entry: { option: byAuthored("A").key, text: "" } }, T0);
-      opts = S().interruptOptions(choseA, "en");
-      assert.deepEqual(opts.map((x) => x.id), ["i2"]);
-      // Play an outcome that reopens the decision and moves a meter.
-      const ir = ex.stages[0].decision.interrupts.find((x) => x.id === "i2");
-      const k = ir.outcomes.findIndex((o) => o.reopen && o.meters);
-      const trust = S().meterValues(choseA).find((m) => m.id === "trust").value;
-      const f = S().apply(choseA, { type: "interruptFire", key: "d1", id: "i2", outcome: k }, T0);
-      assert.equal(f.decisions.d1.option, null, "the room must decide again");
-      assert.equal(f.decisions.d1.reopenedFrom, byAuthored("A").key);
-      assert.equal(S().meterValues(f).find((m) => m.id === "trust").value, trust + ir.outcomes[k].meters.trust);
-      const p = S().project(f, T0);
-      assert.ok(p.interrupt.text === ir.outcomes[k].text.en && p.interrupt.reopened);
-      assert.deepEqual(p.facts, [ir.outcomes[k].fact.en], "its fact stays in play");
-      assert.ok(BK.ui.stageRenderer.renderCanvas(p, { preview: true }).textContent.includes(ir.outcomes[k].text.en));
-      assert.equal(S().apply(f, { type: "interruptFire", key: "d1", id: "i2", outcome: 0 }, T0), f, "each interrupt plays once");
+      irs.forEach((ir) => ir.outcomes.forEach((o) => assert.ok(!unplayed.includes(o.text.en), "unplayed interrupt on stage")));
+      s = S().apply(s, { type: "decision", decisionId: "d1", entry: { option: opt.key, text: "" } }, T0);
+      const offered = S().choiceOffer(s, "d1", "en").interrupts;
+      assert.ok(offered.length >= 1);
+      const fits = irs.find((ir) => ir.id === offered[0].id);
+      const notFits = irs.find((ir) => !offered.some((x) => x.id === ir.id));
+      if (notFits) assert.equal(S().apply(s, { type: "interruptFire", key: "d1", id: notFits.id, outcome: 0 }, T0), s, "an interrupt that does not fit the choice cannot be played");
+      const k = Math.max(0, fits.outcomes.findIndex((o) => o.reopen));
+      const o = fits.outcomes[k];
+      const trust = S().meterValues(s).find((m) => m.id === "trust").value;
+      const f = S().apply(s, { type: "interruptFire", key: "d1", id: fits.id, outcome: k }, T0);
+      const sl = onStage(f);
+      assert.ok(sl.type === "played" && sl.kind === "interrupt" && sl.text === o.text.en, "shown at once as the next slide");
+      assert.deepEqual(S().project(f, T0).facts, [o.fact.en], "its fact stays in play");
+      if (o.reopen) {
+        assert.equal(f.decisions.d1.option, null, "the room must decide again");
+        assert.ok(sl.reopened);
+      }
+      if (o.meters && o.meters.trust) assert.equal(S().meterValues(f).find((m) => m.id === "trust").value, Math.max(0, Math.min(5, trust + o.meters.trust)));
+      assert.equal(S().apply(f, { type: "interruptFire", key: "d1", id: fits.id, outcome: 0 }, T0), f, "each interrupt plays once");
       const later = S().apply(f, { type: "next" }, T0);
-      assert.equal(later.activeInterrupt, null, "moving on takes it off the stage");
-      assert.deepEqual(S().project(later, T0).facts, [ir.outcomes[k].fact.en], "the fact remains");
+      assert.deepEqual(S().project(later, T0).facts, [o.fact.en], "the fact remains");
       const row = BK.io.export.report(f, "en").interrupts[0];
-      assert.ok(row.reopened && row.fact === ir.outcomes[k].fact.en);
+      assert.ok(row.fact === o.fact.en);
       assert.ok(BK.io.export.markdown(f, "en").includes("Interrupts"));
-      assert.equal(BK.io.import.validate(BK.io.export.toJSON(ex, f)).session.interrupts["d1/i2"].outcome, k);
+      const ref = "d1/" + fits.id;
+      assert.equal(BK.io.import.validate(BK.io.export.toJSON(ex, f)).session.interrupts[ref].outcome, k);
       const bad = JSON.parse(BK.io.export.toJSON(ex, f));
-      bad.session.interrupts["d1/i2"].outcome = 9;
+      bad.session.interrupts[ref].outcome = 9;
       assert.throws(() => BK.io.import.validate(JSON.stringify(bad)), "unknown outcome accepted");
     });
 
-    test("every decision point of every scenario has two interrupts that cover every option", () => {
+    test("in a branching run the offer follows the choice, and a played interrupt becomes the next slide", () => {
+      const inst = Object.assign({ id: "ex-o" }, BK.engine.generator.generate(BK.scenarios.get("b01-lost-laptop"), { seed: "FJORD-4821" }));
+      let s = S().create(inst, T0);
+      for (let i = 0; i < 50 && S().locate(s).slide.type !== "choice"; i++) s = S().apply(s, { type: "next" }, T0 + i);
+      const page = S().locate(s).slide.pageId;
+      s = S().apply(s, { type: "choose", nth: 1 }, T0 + 100);
+      const offer = S().choiceOffer(s, page, "en");
+      assert.ok(offer && offer.challenges.length === 3 && offer.interrupts.length === 3, "three of each for the choice made");
+      const ir = offer.interrupts[0];
+      const f = S().apply(s, { type: "interruptFire", key: page, id: ir.id, outcome: 0 }, T0 + 200);
+      const ids = S().slides(f).map((x) => x.id);
+      assert.equal(ids[ids.indexOf("choice:" + page) + 1], "played:i:" + page + "/" + ir.id, "inserted right after the choice");
+      assert.equal(S().project(f, T0 + 200).slide.type, "played", "shown at once");
+    });
+
+    test("every option of every decision point has exactly three interrupts that fit it", () => {
       const bad = [];
       BK.scenarios.list().forEach((tpl) => {
         const points = tpl.format === "branching" ? tpl.pages.filter((pg) => pg.choice).map((pg) => [pg.id, pg.interrupts, pg.choice.options]) : tpl.stages.filter((st) => st.decision).map((st) => [st.decision.id, st.decision.interrupts, st.decision.options]);
-        points.forEach(([id, irs, options]) => {
-          const ok = (irs || []).length === 2 && options.every((o) => irs.some((ir) => (ir.when.chosen ? ir.when.chosen === o.key : ir.when.notChosen !== o.key)));
-          if (!ok) bad.push(tpl.id + " › " + id);
-        });
+        points.forEach(([id, irs, options]) =>
+          options.forEach((o) => {
+            const n = (irs || []).filter((ir) => (ir.when.chosen ? ir.when.chosen === o.key : ir.when.notChosen !== o.key)).length;
+            if (n !== 3) bad.push(tpl.id + " › " + id + " › " + o.key + " (" + n + ")");
+          })
+        );
       });
-      assert.deepEqual(bad.slice(0, 10), [], bad.length + " decision points without two covering interrupts");
+      assert.deepEqual(bad.slice(0, 10), [], bad.length + " options without exactly three interrupts");
     });
 
     test("every scenario has three bilingual challenges for every option of every decision point", () => {

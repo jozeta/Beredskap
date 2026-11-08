@@ -6,6 +6,12 @@ Changes are grouped by app version (shown in Settings, set in `js/core/namespace
 
 ## Unreleased
 
+## 0.5.0 (2026-11-05)
+
+- New flow for challenges and interrupts: when the room's choice is recorded, a pop-up offers up to three challenges and three interrupts written for that exact choice, or “Don't add anything”. The one picked becomes the next slide, stamped onto the audience screen with a rubber-stamp animation (reduced motion: no animation). The always-available panels are gone
+- Every option now has three interrupts that fit it (2 new per option; 4,796 interrupts in all)
+- Setup option “Offer challenges and interrupts after each choice” (on by default)
+
 ## 0.4.0 (2026-11-04)
 
 - Interrupts: the facilitator can twist the exercise at any time. Every decision point in all 61 scenarios has two interrupts (1,316 in total, 3,948 outcomes), one triggered by the room choosing a key option and one by it not choosing it, each with 2–3 outcomes. The chosen outcome is shown to the room, stays in play for the rest of the exercise (“Still in play” under later decisions), and can reopen the decision and move the pressure meters. Listed in the debrief and reports

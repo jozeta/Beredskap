@@ -41,7 +41,8 @@
         )
       );
 
-      const body = el("div", { class: "dialog__body" }, opts.body || null);
+      // The body may be a function of close, so buttons inside it can finish the dialog.
+      const body = el("div", { class: "dialog__body" }, typeof opts.body === "function" ? opts.body(close) : opts.body || null);
 
       const footer = el(
         "footer",

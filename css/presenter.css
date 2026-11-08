@@ -133,3 +133,7 @@
 
 /* A card covering the room's slide: what it is, and a quick way to hide it. */
 .pres-cover { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; justify-content: space-between; margin: 8px 0 0; }
+
+/* The offer after a choice: each interrupt lists its outcomes to pick from. */
+.offer__outcomes { list-style: none; margin: var(--s1) 0 0; padding: 0; display: grid; gap: var(--s2); }
+.offer__outcomes > li { padding-left: var(--s2); border-left: 3px solid var(--line); }

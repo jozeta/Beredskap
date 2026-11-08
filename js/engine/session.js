@@ -310,6 +310,33 @@
       .map((c) => c.fact);
   }
 
+  /** Move the room to a played challenge or interrupt: it is shown in place of the next slide. */
+  function goToPlayed(sess, id) {
+    const fresh = slides(sess);
+    const i = fresh.findIndex((x) => x.id === id);
+    if (i >= 0) moveTo(sess, fresh, i, true);
+  }
+
+  /** At most this many challenges and interrupts are offered for one choice. */
+  const OFFER_MAX = 3;
+
+  /**
+   * What the facilitator can add right after the room's choice: the challenges written for the chosen
+   * option and the interrupts that fit it (each with its outcomes), at most three of each, none played.
+   */
+  function choiceOffer(sess, key, lang) {
+    const dp = decisionPoint(sess, key);
+    if (!dp || !dp.chosen || sess.instance.settings.challenges === false) return null;
+    const played = (sess.challenges || {})[key];
+    const challenges = played && played.option === dp.chosen.key ? [] : challengeChoices(sess, key, lang).slice(0, OFFER_MAX);
+    const interrupts = (dp.interrupts || [])
+      .filter((ir) => interruptApplies(ir, dp) === true && !(sess.interrupts || {})[key + "/" + ir.id])
+      .slice(0, OFFER_MAX)
+      .map((ir) => ({ id: ir.id, title: L(ir.title, lang), outcomes: (ir.outcomes || []).map((o, index) => ({ index, label: L(o.label, lang), text: L(o.text, lang), fact: L(o.fact, lang), reopen: !!o.reopen })) }));
+    if (!challenges.length && !interrupts.length) return null;
+    return { key, question: L(dp.question, lang), option: { key: isBranching(sess) ? "" : dp.chosen.key, text: L(dp.chosen.text, lang) }, challenges, interrupts };
+  }
+
   const ACTION_STATUS = ["open", "progress", "done", "dropped"];
   const ACTION_PRIORITY = ["high", "medium", "low"];
 
@@ -402,7 +429,44 @@
   const AFTER_INJECTS = new Set(["data", "twist", "discussion", "decision"]);
 
   /** Effective slide list with index. Recomputed from the instance and session state. */
+  /**
+   * The slide list, with every challenge and interrupt the facilitator played inserted as its own
+   * slide right after the choice it answers (discussion: the stage's decision; branching: the page's
+   * choice), in the order they were played.
+   */
   function slides(sess) {
+    const list = baseSlides(sess);
+    if (isCustom(sess)) return list;
+    const after = {};
+    const add = (anchor, item) => (after[anchor] = (after[anchor] || []).concat(item));
+    const anchorOf = (key) => {
+      if (isBranching(sess)) return { anchor: "choice:" + key, extra: { pageId: key } };
+      const st = sess.instance.stages.find((x) => x.decision && x.decision.id === key);
+      return st ? { anchor: "decision:" + st.id, extra: { stageId: st.id } } : null;
+    };
+    const played = [];
+    Object.keys(sess.challenges || {}).forEach((key) => {
+      const ch = sess.challenges[key];
+      if (ch && ch.shownAt) played.push({ at: ch.shownAt, key, slide: { id: "played:c:" + key, type: "played", kind: "challenge", key } });
+    });
+    Object.keys(sess.interrupts || {}).forEach((ref) => {
+      const it = sess.interrupts[ref];
+      if (it) played.push({ at: it.at, key: it.key, slide: { id: "played:i:" + ref, type: "played", kind: "interrupt", key: it.key, ref } });
+    });
+    played.sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0)).forEach((p) => {
+      const a = anchorOf(p.key);
+      if (a) add(a.anchor, Object.assign(p.slide, a.extra));
+    });
+    if (!played.length) return list;
+    const out = [];
+    list.forEach((s) => {
+      out.push(s);
+      (after[s.id] || []).forEach((x) => out.push(x));
+    });
+    return out.map((s, index) => Object.assign({}, s, { index }));
+  }
+
+  function baseSlides(sess) {
     if (isBranching(sess)) return B().slides(sess);
     if (isCustom(sess)) return sess.instance.slides.map((s, index) => ({ id: s.id, type: "custom", index, timer: s.timerMinutes || 0 }));
     const audience = sess.instance.settings.audience;
@@ -745,8 +809,8 @@
         sess.challenges = Object.assign({}, sess.challenges || {}, {
           [cmd.key]: { option: dp.chosen.key, index: cmd.index, shownAt: same && before.shownAt ? before.shownAt : new Date(at).toISOString(), outcome: same ? before.outcome : null }
         });
-        sess.activeChallenge = cmd.key;
         sess.log.push({ at: new Date(at).toISOString(), type: "challenge", decisionId: cmd.key, option: dp.chosen.key, index: cmd.index });
+        goToPlayed(sess, "played:c:" + cmd.key);
         break;
       }
       case "challengeChange": {
@@ -780,9 +844,9 @@
       }
       case "interruptFire": {
         const ref = cmd.key + "/" + cmd.id;
-        const avail = interruptOptions(sess, sess.lang).find((x) => x.ref === ref);
-        if (ended || !avail || avail.used != null || !avail.outcomes[cmd.outcome]) return prev;
         const dp = decisionPoint(sess, cmd.key);
+        const ir0 = dp && (dp.interrupts || []).find((x) => x.id === cmd.id);
+        if (ended || !ir0 || interruptApplies(ir0, dp) !== true || (sess.interrupts || {})[ref] || !ir0.outcomes[cmd.outcome]) return prev;
         const ir = dp.interrupts.find((x) => x.id === cmd.id);
         const o = ir.outcomes[cmd.outcome];
         const entry = { key: cmd.key, id: cmd.id, outcome: cmd.outcome, at: new Date(at).toISOString(), reopened: false };
@@ -811,8 +875,8 @@
           }
         }
         sess.interrupts = Object.assign({}, sess.interrupts || {}, { [ref]: entry });
-        sess.activeInterrupt = ref;
         sess.log.push({ at: new Date(at).toISOString(), type: "interrupt", decisionId: cmd.key, id: cmd.id, outcome: cmd.outcome });
+        goToPlayed(sess, "played:i:" + ref);
         break;
       }
       case "interruptShow":
@@ -955,19 +1019,18 @@
     return card ? { id: card.id, category: t("complication.cat." + card.cat, null, lang), title: L(card.title, lang), text: L(card.text, lang) } : null;
   }
 
-  /** The interrupt on stage: what happened, and whether the room must decide again. */
-  function publicInterrupt(sess, lang) {
-    const c = interruptContent(sess, sess.activeInterrupt, lang);
-    return c ? { ref: c.ref, title: c.title, text: c.text, reopened: c.reopened } : null;
-  }
-
-  /** The challenge card on stage: title and text only (the outcome is the facilitator's note). */
-  function publicChallenge(sess, lang) {
-    const c = challengeContent(sess, sess.activeChallenge, lang);
-    if (!c) return null;
-    // The room's current choice, so it can stand by it or change it.
-    const dp = decisionPoint(sess, c.key);
-    return { key: c.key, index: c.index, title: c.title, text: c.text, choice: dp && dp.chosen ? { key: isBranching(sess) ? "" : dp.chosen.key, text: L(dp.chosen.text, lang) } : null };
+  /**
+   * A played challenge or interrupt, as the room sees it: what happened, and (challenge) the room's
+   * current choice to stand by or change, or (interrupt) whether the decision is open again.
+   */
+  function playedContent(sess, slide, lang) {
+    if (slide.kind === "challenge") {
+      const c = challengeContent(sess, slide.key, lang);
+      const dp = decisionPoint(sess, slide.key);
+      return c ? { kind: "challenge", title: c.title, text: c.text, choice: dp && dp.chosen ? { key: isBranching(sess) ? "" : dp.chosen.key, text: L(dp.chosen.text, lang) } : null } : { kind: "challenge" };
+    }
+    const c = interruptContent(sess, slide.ref, lang);
+    return c ? { kind: "interrupt", title: c.title, text: c.text, reopened: c.reopened } : { kind: "interrupt" };
   }
 
   /** A person source as { name, title } so artefacts can lay the two out separately; null otherwise. */
@@ -1008,6 +1071,7 @@
     const e = inst.entities;
     const stage = slide.stageId ? stageById(sess, slide.stageId) : null;
     const base = { type: slide.type, id: slide.id, step };
+    if (slide.type === "played") return Object.assign(base, playedContent(sess, slide, lang));
     if (isCustom(sess)) {
       // The audience gets the slide's content; its facilitator notes stay out.
       const src = inst.slides.find((s) => s.id === slide.id);
@@ -1194,8 +1258,6 @@
       meters: sess.instance.settings.meters ? meterValues(sess).map((m) => ({ id: m.id, value: m.value, max: METER_MAX, label: t("meter." + m.id, null, lang) })) : null,
       complication: publicComplication(sess, lang),
       deadline: sess.activeDeadline ? deadlineContent(sess, sess.activeDeadline, lang) : null,
-      challenge: sess.activeChallenge ? publicChallenge(sess, lang) : null,
-      interrupt: sess.activeInterrupt ? publicInterrupt(sess, lang) : null,
       facts: standingFacts(sess, lang),
       slide: slideContent(sess, slide, sess.position.step, lang)
     };
@@ -1211,8 +1273,6 @@
     p.slide = slideContent(sess, list[idx], step, sess.lang);
     // Moving on clears the deadline and challenge cards, so the preview of what comes next shows neither.
     p.deadline = null;
-    p.challenge = null;
-    p.interrupt = null;
     return p;
   }
 
@@ -1414,6 +1474,8 @@
     deadlineContent,
     challengeContent,
     challengeChoices,
+    choiceOffer,
+    OFFER_MAX,
     interruptOptions,
     interruptContent,
     standingFacts,

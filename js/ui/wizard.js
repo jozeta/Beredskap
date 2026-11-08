@@ -56,6 +56,7 @@
       meters: false,
       complications: "manual",
       decisionDeadline: false,
+      challenges: true,
       seed: BK.rng.newSeed()
     };
   }
@@ -520,6 +521,8 @@
           onChange: (v) => (draft.complications = v)
         }),
         el("p", { class: "field__hint", text: t("wizard.complicationsHint") }),
+        c.checkbox(t("wizard.challenges"), draft.challenges, (on) => (draft.challenges = on)),
+        el("p", { class: "field__hint", text: t("wizard.challengesHint") }),
         c.checkbox(t("wizard.deadline"), draft.decisionDeadline, (on) => (draft.decisionDeadline = on)),
         el("p", { class: "field__hint", text: t(template() && template().format === "branching" ? "wizard.deadlineHintBranching" : "wizard.deadlineHint") })
       ),

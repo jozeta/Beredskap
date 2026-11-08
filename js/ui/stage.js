@@ -60,6 +60,30 @@
     return el("div", { class: "s-facts" }, el("p", { class: "s-facts__label" }, svgIcon("route", { size: 24 }), el("span", { text: t("interrupt.inPlay", null, lang) })), el("ul", { class: "s-facts__list" }, facts.map((f) => el("li", { text: f }))));
   }
 
+  /**
+   * A challenge or interrupt the facilitator played after the room's choice. It slams in like a
+   * rubber stamp (reduced motion: it simply appears), then tells the room what happened.
+   */
+  R.played = (s, p, lang) => {
+    const challenge = s.kind === "challenge";
+    return el(
+      "div",
+      { class: ["s-played", "s-played--" + s.kind] },
+      el("p", { class: "s-played__stamp", "aria-hidden": "true", text: t(challenge ? "challenge.title" : "interrupt.title", null, lang) }),
+      el(
+        "div",
+        { class: "s-played__card" },
+        el("p", { class: "s-played__kicker" }, svgIcon(challenge ? "scale" : "route", { size: 36 }), el("span", { text: t(challenge ? "challenge.title" : "interrupt.title", null, lang) })),
+        el("h1", { class: "s-played__title", text: s.title || "" }),
+        el("p", { class: "s-played__text", text: s.text || "" }),
+        challenge && s.choice
+          ? el("p", { class: "s-played__choice" }, el("span", { class: "s-played__ask", text: t("challenge.standOrChange", null, lang) }), (s.choice.key ? s.choice.key + " — " : "") + s.choice.text)
+          : null,
+        !challenge && s.reopened ? el("p", { class: "s-played__choice", text: t("interrupt.decideAgain", null, lang) }) : null
+      )
+    );
+  };
+
   R.title = (s, p, lang) =>
     el(
       "div",
@@ -488,22 +512,6 @@
             dl.option ? el("p", { class: "s-complication__choice", text: (dl.branching ? "" : dl.option.key + " — ") + dl.option.text }) : null
           ])
         );
-      } else if (p.interrupt) {
-        canvas.appendChild(
-          card("interrupt", "route", t("interrupt.title", null, lang), p.interrupt.title, [
-            el("p", { class: "s-complication__text", text: p.interrupt.text }),
-            p.interrupt.reopened ? el("p", { class: "s-complication__choice", text: t("interrupt.decideAgain", null, lang) }) : null
-          ])
-        );
-      } else if (p.challenge) {
-        canvas.appendChild(
-          card("challenge", "scale", t("challenge.title", null, lang), p.challenge.title, [
-            el("p", { class: "s-complication__text", text: p.challenge.text }),
-            p.challenge.choice
-              ? el("p", { class: "s-complication__choice" }, el("span", { class: "s-complication__ask", text: t("challenge.standOrChange", null, lang) }), (p.challenge.choice.key ? p.challenge.choice.key + " — " : "") + p.challenge.choice.text)
-              : null
-          ])
-        );
       } else if (p.complication) {
         canvas.appendChild(card(null, "dice", t("complication.title", null, lang) + " · " + p.complication.category, p.complication.title, el("p", { class: "s-complication__text", text: p.complication.text })));
       }
@@ -677,7 +685,7 @@
 
   function draw(sess) {
     const p = BK.engine.session.project(sess, Date.now());
-    const key = [p.slide.id, p.slide.step, p.lang, p.theme, p.paused, p.screen, p.ended, p.rev, p.complication && p.complication.id, p.deadline && p.deadline.key, p.challenge && p.challenge.key + ":" + p.challenge.index, p.interrupt && p.interrupt.ref, (p.facts || []).length].join("|");
+    const key = [p.slide.id, p.slide.step, p.lang, p.theme, p.paused, p.screen, p.ended, p.rev, p.complication && p.complication.id, p.deadline && p.deadline.key, (p.facts || []).length].join("|");
     if (key === view.lastKey) {
       tick(view.canvas, p);
       return;

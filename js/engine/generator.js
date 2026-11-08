@@ -49,6 +49,7 @@
     meters: false, // pressure meters on the stage (customer trust, regulator attention, media pressure)
     complications: "manual", // complication deck: "off" | "manual" (facilitator draws) | "auto" (one ready per stage)
     decisionDeadline: false, // when the countdown runs out undecided, the decision owner (or the story) decides
+    challenges: true, // after each choice, offer the challenges and interrupts written for it
     mode: "pure", // branching: "pure" (choice after choice) | "hybrid" (discussion stops)
     length: "short", // branching: "short" | "long"
     seed: "FJORD-1000"
@@ -63,6 +64,7 @@
     p.meters = p.meters === true;
     p.complications = ["off", "manual", "auto"].includes(p.complications) ? p.complications : "manual";
     p.decisionDeadline = p.decisionDeadline === true;
+    p.challenges = p.challenges !== false;
     p.scenarioId = template.id;
     if (template.format === "branching") {
       p.stageCount = null;
@@ -707,7 +709,8 @@
         discussMinutes,
         meters: p.meters,
         complications: p.complications,
-        decisionDeadline: p.decisionDeadline
+        decisionDeadline: p.decisionDeadline,
+        challenges: p.challenges
       },
       pacing: { totalMinutes: total, stages: [], choiceRange: [range.min, range.max] },
       slides: [],
@@ -848,7 +851,8 @@
         lang: p.lang,
         meters: p.meters,
         complications: p.complications,
-        decisionDeadline: p.decisionDeadline
+        decisionDeadline: p.decisionDeadline,
+        challenges: p.challenges
       },
       unresolved: []
     };
