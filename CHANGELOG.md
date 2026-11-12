@@ -6,6 +6,10 @@ Changes are grouped by app version (shown in Settings, set in `js/core/namespace
 
 ## Unreleased
 
+## 0.5.3 (2026-11-12)
+
+- Add a `VERSION` file (read by the version test, which now checks it equals `BK.version` and the newest CHANGELOG heading); the README shows the version, a "What's new" section and the screenshots in a captioned grid. No change to the app's behaviour
+
 ## 0.5.2 (2026-11-08)
 
 - When a played interrupt reopens the decision, the audience screen now shows the question and its options under the interrupt, in smaller type, so the room can decide again without leaving the slide

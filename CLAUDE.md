@@ -58,8 +58,8 @@ npx --yes eslint@10.14.0 .        # lint, incl. rules blocking innerHTML/outerHT
 - `BK.version` in `js/core/namespace.js` is the app version, shown in Settings → About and
   written into every export. **Bump it with every change you commit** (patch: fixes and content
   such as scenario edits; minor: new features) and move the CHANGELOG `Unreleased` entries under a
-  matching `## x.y.z (date)` heading. A test fails if the newest CHANGELOG version heading and
-  `BK.version` differ.
+  matching `## x.y.z (date)` heading. The `VERSION` file in the root must carry the same number (the standards checker reads it, and the README
+  shows it). A test fails if `VERSION`, the newest CHANGELOG version heading and `BK.version` differ.
 
 ## Adding a scenario
 

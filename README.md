@@ -48,22 +48,74 @@ All organisations, people, domains (`*.example`) and IP addresses (RFC 5737 rang
 the generated content are fictional. Threat actors are invented, and no real group names
 are used.
 
+Version: **0.5.3** (from `VERSION`; shown in Settings → About and written into every export)
+
+## What's new in 0.5.3
+
+- Version housekeeping: the version now lives in a `VERSION` file as well (a test keeps it equal to `BK.version` and to the newest CHANGELOG heading), and this README shows it with the screenshots in a captioned grid.
+- No change to the app's behaviour. Older changes: see [CHANGELOG.md](CHANGELOG.md).
+
 ## Screenshots
 
-| | |
-|---|---|
-| ![Dashboard](docs/screenshots/dashboard.png) | ![Scenario library](docs/screenshots/library.png) |
-| **Dashboard.** Start an exercise, resume a running one or open a recent one. | **Scenario library.** 61 scenarios to search and filter, plus your own exercises. |
-| ![Exercise setup](docs/screenshots/setup.png) | ![Presenter view](docs/screenshots/presenter.png) |
-| **Setup.** Organisation, length, audience, roles, objectives and extra pressure. | **Presenter view.** What the room sees, plus notes, hints, timer and logs. |
-| ![Stage](docs/screenshots/stage.png) | ![Exercise builder](docs/screenshots/builder.png) |
-| **Stage.** The audience screen, with injects drawn as realistic mock-ups. | **Exercise builder.** Build your own exercise slide by slide. |
-| ![Debrief route map](docs/screenshots/debrief-route-map.png) | ![Help](docs/screenshots/help.png) |
-| **Debrief.** The route through a branching exercise; hover over a decision to see the options. | **Help.** A built-in guide in English and Swedish. |
-| ![Challenge on stage](docs/screenshots/stage-challenge.png) | ![Interrupt on stage](docs/screenshots/stage-interrupt.png) |
-| **Challenge.** Stamped onto the screen right after the choice it answers: stand by it, or change? | **Interrupt.** A twist written for that choice; this one reopens the decision. |
-| ![Decision deadline on stage](docs/screenshots/stage-deadline.png) | |
-| **Decision deadline.** When time runs out undecided, the decision owner decides alone. | |
+<table>
+  <tr>
+    <td align="center" valign="top" width="50%">
+      <img src="docs/screenshots/dashboard.png" alt="Dashboard">
+      <br><b>Dashboard.</b> Start an exercise, resume a running one or open a recent one.
+    </td>
+    <td align="center" valign="top" width="50%">
+      <img src="docs/screenshots/library.png" alt="Scenario library">
+      <br><b>Scenario library.</b> 61 scenarios to search and filter, plus your own exercises.
+    </td>
+  </tr>
+  <tr>
+    <td align="center" valign="top" width="50%">
+      <img src="docs/screenshots/setup.png" alt="Exercise setup">
+      <br><b>Setup.</b> Organisation, length, audience, roles, objectives and extra pressure.
+    </td>
+    <td align="center" valign="top" width="50%">
+      <img src="docs/screenshots/presenter.png" alt="Presenter view">
+      <br><b>Presenter view.</b> What the room sees, plus notes, hints, timer and logs.
+    </td>
+  </tr>
+  <tr>
+    <td align="center" valign="top" width="50%">
+      <img src="docs/screenshots/stage.png" alt="Stage">
+      <br><b>Stage.</b> The audience screen, with injects drawn as realistic mock-ups.
+    </td>
+    <td align="center" valign="top" width="50%">
+      <img src="docs/screenshots/builder.png" alt="Exercise builder">
+      <br><b>Exercise builder.</b> Build your own exercise slide by slide.
+    </td>
+  </tr>
+  <tr>
+    <td align="center" valign="top" width="50%">
+      <img src="docs/screenshots/debrief-route-map.png" alt="Debrief route map">
+      <br><b>Debrief.</b> The route through a branching exercise; hover over a decision to see the options.
+    </td>
+    <td align="center" valign="top" width="50%">
+      <img src="docs/screenshots/help.png" alt="Help">
+      <br><b>Help.</b> A built-in guide in English and Swedish.
+    </td>
+  </tr>
+  <tr>
+    <td align="center" valign="top" width="50%">
+      <img src="docs/screenshots/stage-challenge.png" alt="Challenge on stage">
+      <br><b>Challenge.</b> Stamped onto the screen right after the choice it answers: stand by it, or change?
+    </td>
+    <td align="center" valign="top" width="50%">
+      <img src="docs/screenshots/stage-interrupt.png" alt="Interrupt on stage">
+      <br><b>Interrupt.</b> A twist written for that choice; this one reopens the decision.
+    </td>
+  </tr>
+  <tr>
+    <td align="center" valign="top" width="50%">
+      <img src="docs/screenshots/stage-deadline.png" alt="Decision deadline on stage">
+      <br><b>Decision deadline.</b> When time runs out undecided, the decision owner decides alone.
+    </td>
+    <td></td>
+  </tr>
+</table>
 
 ## Features
 
